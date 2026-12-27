@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<title>دفترتي</title>
+<style>
+:root{--green:#173b35;--mint:#e8f1ed;--gold:#c59b52;--bg:#f5f7f5;--ink:#172522;--muted:#66736f;--line:#dce5e0;--red:#a63b35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 18px}header h1{margin:0;font-size:27px}header p{margin:5px 0 0;color:#d7e5df;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.tabs button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--green);padding:10px 13px;border-radius:12px;font-weight:700}.tabs button.active{background:var(--green);color:white}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.card,.formbox{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}.card small{color:var(--muted)}.amount{font-size:22px;font-weight:800;margin-top:5px;color:var(--green)}h2{font-size:18px;margin:5px 0 12px}h3{font-size:15px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}button.primary{background:var(--green);color:#fff;border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:700;margin-top:12px;width:100%}button.danger{background:#fff1ef;color:var(--red);border:1px solid #f0d1ce;border-radius:9px;padding:7px 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.entry{border-top:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.entry:first-child{border-top:0}.entry strong{display:block}.entry small{color:var(--muted)}.pill{font-size:11px;background:var(--mint);color:var(--green);padding:4px 8px;border-radius:20px}.empty{color:var(--muted);text-align:center;padding:20px}.note{font-size:12px;color:var(--muted);line-height:1.7}.warn{background:#fff7e8;border:1px solid #f0dfb8;padding:11px;border-radius:12px;margin-bottom:12px;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;flex:1;min-height:40px;font-weight:700}.actions button.edit{background:#e8f1ed;color:#173b35;border:1px solid #c8d9d1;border-radius:9px;padding:7px 10px}
+@media(max-width:430px){main{padding:10px}.row{grid-template-columns:1fr}.card{padding:12px}}
+</style></head>
+<body>
+<header><h1>دفترتي</h1><p>إدارة المصاريف والديون الشخصية والعائلية · إصدار تجريبي محدّث</p></header>
+<main>
+<div id="alerts"></div>
+<nav class="tabs">
+<button class="active" data-tab="home">الرئيسية</button><button data-tab="debts">كشف الديون</button><button data-tab="cash">الصناديق</button><button data-tab="expense">إضافة مصروف</button><button data-tab="income">إضافة دخل</button><button data-tab="checks">الشيكات</button><button data-tab="reports">التقارير</button><button data-tab="ledger">سجل العمليات (تعديل/حذف)</button><button data-tab="settings">النسخ الاحتياطي</button>
+</nav>
+<section id="home" class="panel active">
+<h2>ملخص الأرصدة</h2><div class="grid" id="balances"></div>
+<div class="card"><h3>آخر العمليات</h3><div id="recent"></div></div>
+<div class="note">الأرصدة منفصلة لكل عملة. لا يتم تحويل العملات أو جمعها معاً تلقائياً.</div>
+</section>
+<section id="debts" class="panel">
+<div class="formbox"><h2>إضافة ذمة / مستفيد</h2>
+<label>اسم المستفيد</label><input id="debtorName" placeholder="مثال: المستفيد رقم 1">
+<div class="row"><div><label>قيمة الذمة</label><input id="debtAmount" type="number" min="0.01" step="0.01"></div><div><label>العملة</label><select id="debtCurrency"></select></div></div>
+<button class="primary" onclick="addDebt()">حفظ الذمة</button></div>
+<div class="formbox"><h2>تسجيل دفعة على ذمة</h2>
+<label>المستفيد</label><select id="paymentDebtor"></select>
+<div class="row"><div><label>مبلغ الدفعة</label><input id="paymentAmount" type="number" min="0.01" step="0.01"></div><div><label>التاريخ</label><input id="paymentDate" type="date"></div></div><label>الدفع من</label><select id="paymentMethod"><option value="cash">النقدية</option><option value="check">شيك صادر</option></select>
+<button class="primary" onclick="addPayment()">تسجيل الدفعة</button>
+<p class="note">كل مستفيد له رصيد مستقل. مثال: ذمة 2,000 ودفعة 1,000 = متبقي 1,000.</p></div>
+<div class="card"><h3>أرصدة المستفيدين</h3><div id="debtList"></div></div>
+
+</section>
+<section id="cash" class="panel">
+<h2>الصناديق والأرصدة</h2><div id="funds" class="grid"></div>
+<div class="formbox"><h3>تسوية / رصيد افتتاحي</h3><label>الصندوق</label><select id="fundType"><option value="cash">النقدية</option><option value="check">الشيكات الصادرة</option></select><div class="row"><div><label>المبلغ</label><input id="fundAmount" type="number" min="0.01" step="0.01"></div><div><label>العملة</label><select id="fundCurrency"></select></div></div><label>البيان</label><input id="fundNote" placeholder="رصيد افتتاحي أو تسوية"><button class="primary" onclick="addOpening()">إضافة رصيد افتتاحي</button></div>
+</section>
+<section id="expense" class="panel">
+<div class="formbox"><h2>تسجيل مصروف</h2><label>البيان</label><input id="expNote" placeholder="مثال: مشتريات البيت"><div class="row"><div><label>المبلغ</label><input id="expAmount" type="number" min="0.01" step="0.01"></div><div><label>العملة</label><select id="expCurrency"></select></div></div><div class="row"><div><label>طريقة الدفع</label><select id="expMethod"><option value="cash">نقداً</option><option value="check">شيك صادر</option></select></div><div><label>التاريخ</label><input id="expDate" type="date"></div></div><label id="dueLabel">تاريخ استحقاق الشيك (إن وجد)</label><input id="expDue" type="date"><button class="primary" onclick="addExpense()">حفظ المصروف</button><p class="note">لا يسمح بحفظ المصروف إذا كان رصيد الصندوق المحدد غير كافٍ، ولا يسمح برصيد سالب.</p></div>
+</section>
+<section id="income" class="panel">
+<div class="formbox"><h2>إضافة دخل</h2><label>نوع الدخل</label><select id="incType"><option>سلفة من الراتب</option></select><label>البيان</label><input id="incNote" placeholder="تفاصيل السلفة"><div class="row"><div><label>المبلغ</label><input id="incAmount" type="number" min="0.01" step="0.01"></div><div><label>العملة</label><select id="incCurrency"></select></div></div><label>التاريخ</label><input id="incDate" type="date"><button class="primary" onclick="addIncome()">حفظ الدخل</button></div>
+</section>
+<section id="checks" class="panel">
+<div class="card"><h2>متابعة الشيكات الصادرة</h2><div id="checkList"></div><p class="note">تذكير الشيكات قبل موعد الاستحقاق بخمسة أيام.</p></div>
+<div class="formbox"><h3>تذكير قسط السيارة</h3><p>موعد القسط الشهري يوم 15، ويظهر التذكير قبل الموعد بيومين.</p><label>تفعيل التذكير</label><select id="carReminder"><option value="yes">مفعّل</option><option value="no">غير مفعّل</option></select><button class="primary" onclick="saveCar()">حفظ الإعداد</button></div>
+</section>
+<section id="reports" class="panel">
+<div class="formbox"><h2>التقارير المالية</h2><div class="row"><div><label>من تاريخ</label><input id="reportFrom" type="date"></div><div><label>إلى تاريخ</label><input id="reportTo" type="date"></div></div><label>العملة</label><select id="reportCurrency"><option value="ALL">كل العملات (كل عملة منفصلة)</option><option value="ILS">شيكل</option><option value="JOD">دينار أردني</option><option value="USD">دولار</option></select><button class="primary" onclick="renderReport()">عرض التقرير</button><button class="primary" onclick="printReport()">طباعة / حفظ PDF</button></div>
+<div class="card" id="reportOutput"><div class="empty">حدد الفترة ثم اضغط عرض التقرير</div></div>
+</section>
+<section id="ledger" class="panel"><div class="card"><h2>سجل جميع العمليات</h2><p class="note">من هنا يمكنك تعديل البيان أو التاريخ أو المبلغ، أو حذف العملية. ستتحدث الأرصدة والذمم تلقائياً.</p><div id="ledgerList"></div></div></section>
+<section id="settings" class="panel">
+<div class="card"><h2>البيانات والنسخ الاحتياطي</h2><p class="note">البيانات محفوظة على هذا الجهاز والمتصفح. نزّل نسخة احتياطية بشكل دوري، ولا تمسح بيانات المتصفح قبل حفظها.</p><div class="actions"><button class="primary" onclick="backup()">تنزيل نسخة احتياطية</button><button class="primary" onclick="document.getElementById('restoreFile').click()">استعادة نسخة</button></div><input id="restoreFile" type="file" accept="application/json" hidden onchange="restore(event)"><button class="danger" style="margin-top:14px;width:100%" onclick="clearAll()">مسح جميع البيانات</button></div>
+</section>
+</main>
+<script>
+const C=[["ILS","شيكل"],["JOD","دينار أردني"],["USD","دولار"]];
+const KEY="daftarti_v1";
+let db=JSON.parse(localStorage.getItem(KEY)||'{"funds":[],"debts":[],"transactions":[],"carReminder":"yes"}');
+const today=()=>{let d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+["paymentDate","expDate","incDate"].forEach(id=>document.getElementById(id).value=today());
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function fmt(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2})}
+function currencyName(c){return C.find(x=>x[0]===c)?.[1]||c}
+function setup(){["debtCurrency","fundCurrency","expCurrency","incCurrency"].forEach(id=>document.getElementById(id).innerHTML=C.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join(""))}
+function balance(type,c){return db.funds.filter(x=>x.type===type&&x.currency===c).reduce((s,x)=>s+x.amount,0)}
+function addFund(type,currency,amount,note,date=today(),extra={}){db.funds.push({id:Date.now()+Math.random(),type,currency,amount,note,date,...extra})}
+function addDebt(){let name=debtorName.value.trim(),amount=+debtAmount.value,c=debtCurrency.value;if(!name||amount<=0)return alert("أدخل اسم المستفيد ومبلغاً صحيحاً");db.debts.push({id:Date.now(),name,currency:c,original:amount,paid:0,payments:[]});debtorName.value=debtAmount.value="";save()}
+function addPayment(){let d=db.debts.find(x=>x.id==paymentDebtor.value),a=+paymentAmount.value,m=paymentMethod.value,date=paymentDate.value||today();if(!d||a<=0)return alert("اختر مستفيداً وأدخل مبلغ الدفعة");if(a>d.original-d.paid+0.00001)return alert("قيمة الدفعة أكبر من الرصيد المتبقي");if(d.currency!==fundCurrency.value && false){}if(balance(m,d.currency)<a)return alert("الرصيد غير كافٍ في صندوق "+(m==="cash"?"النقدية":"الشيكات")+" بعملة الذمة");d.paid+=a;let pid=Date.now()+Math.random();d.payments.push({id:pid,amount:a,date,method:m});addFund(m,d.currency,-a,"دفعة ذمة: "+d.name,date,{kind:"debt_payment",debtId:d.id,paymentId:pid});paymentAmount.value="";save()}
+function addOpening(){let a=+fundAmount.value;if(a<=0)return alert("أدخل مبلغاً صحيحاً");addFund(fundType.value,fundCurrency.value,a,fundNote.value||"رصيد افتتاحي");fundAmount.value=fundNote.value="";save()}
+function addExpense(){let a=+expAmount.value,c=expCurrency.value,m=expMethod.value,n=expNote.value.trim();if(a<=0||!n)return alert("أدخل البيان والمبلغ");if(balance(m,c)<a)return alert("الرصيد غير كافٍ في صندوق "+(m==="cash"?"النقدية":"الشيكات")+" بهذه العملة");addFund(m,c,-a,n,expDate.value||today(),{due:expDue.value||"",kind:"expense"});expAmount.value=expNote.value=expDue.value="";save()}
+function addIncome(){let a=+incAmount.value,n=incNote.value.trim();if(a<=0)return alert("أدخل مبلغاً صحيحاً");addFund("cash",incCurrency.value,a,n||"سلفة من الراتب",incDate.value||today(),{kind:"income"});incAmount.value=incNote.value="";save()}
+function editFund(id){let x=db.funds.find(z=>z.id==id);if(!x)return;let note=prompt("تعديل البيان:",x.note);if(note===null)return;let date=prompt("تعديل التاريخ (YYYY-MM-DD):",x.date);if(date===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return alert("صيغة التاريخ غير صحيحة");let amount=Number(prompt("تعديل المبلغ (موجب للإيداع وسالب للمصروف):",Math.abs(x.amount)));if(!Number.isFinite(amount)||amount<=0)return alert("المبلغ غير صحيح");
+// Rebuild the affected balance before accepting the change.
+let old=x.amount, proposed=x.amount>0?amount:-amount;let current=balance(x.type,x.currency)-old+proposed;if(current< -0.00001)return alert("لا يمكن التعديل لأنه سيجعل رصيد الصندوق سالباً");
+if(x.kind==="debt_payment"){let d=db.debts.find(z=>z.id==x.debtId);let p=d?.payments.find(z=>z.id==x.paymentId);if(!p&&d){p=d.payments.find(z=>Math.abs(z.amount-(-old))<0.00001&&z.date===x.date&&z.method===x.type)}if(p&&d){let newPaid=d.paid-p.amount+amount;if(newPaid>d.original+0.00001)return alert("الدفعة أكبر من أصل الذمة");d.paid=newPaid;p.amount=amount;p.date=date;}}
+x.note=note;x.date=date;x.amount=proposed;save();}
+function deleteFund(id){let x=db.funds.find(z=>z.id==id);if(!x)return;if(!confirm("تأكيد حذف هذه العملية؟ سيتم تحديث الرصيد تلقائياً."))return;if(x.kind==="debt_payment"){let d=db.debts.find(z=>z.id==x.debtId);if(d){let i=d.payments.findIndex(z=>z.id==x.paymentId);if(i<0)i=d.payments.findIndex(z=>Math.abs(z.amount-(-x.amount))<0.00001&&z.date===x.date&&z.method===x.type);if(i>=0){d.paid-=d.payments[i].amount;d.payments.splice(i,1);}}}db.funds=db.funds.filter(z=>z.id!=id);save();}
+function editDebt(id){let d=db.debts.find(z=>z.id==id);if(!d)return;let name=prompt("اسم المستفيد:",d.name);if(name===null)return;let original=Number(prompt("قيمة أصل الذمة:",d.original));if(!name.trim()||!Number.isFinite(original)||original<d.paid)return alert("لا يمكن أن تكون الذمة أقل من مجموع الدفعات");d.name=name.trim();d.original=original;save();}
+function deleteDebt(id){let d=db.debts.find(z=>z.id==id);if(!d)return;if(d.paid>0)return alert("لا يمكن حذف ذمة عليها دفعات. احذف الدفعات أولاً من سجل العمليات.");if(!confirm("تأكيد حذف الذمة؟"))return;db.debts=db.debts.filter(z=>z.id!=id);save();}
+function renderReport(){let from=reportFrom.value||"0000-01-01",to=reportTo.value||"9999-12-31",c=reportCurrency.value;let rows=db.funds.filter(x=>x.date>=from&&x.date<=to&&(c==="ALL"||x.currency===c));let html=C.filter(z=>c==="ALL"||z[0]===c).map(z=>{let a=rows.filter(x=>x.currency===z[0]),income=a.filter(x=>x.amount>0).reduce((s,x)=>s+x.amount,0),expense=-a.filter(x=>x.amount<0).reduce((s,x)=>s+x.amount,0);return `<div class="entry"><div><strong>${z[1]}</strong><small>إجمالي المقبوضات: ${fmt(income)} · إجمالي المصروفات: ${fmt(expense)}</small></div><b>الصافي ${fmt(income-expense)}</b></div>`}).join("");html+=`<h3>تفاصيل العمليات (${rows.length})</h3>`+rows.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="entry"><div><strong>${esc(x.note)}</strong><small>${x.date} · ${currencyName(x.currency)} · ${x.type==="cash"?"نقدية":"شيكات"}</small></div><b>${x.amount>0?"+":""}${fmt(x.amount)}</b></div>`).join("");reportOutput.innerHTML=html||'<div class="empty">لا توجد عمليات في الفترة المحددة</div>';}
+function printReport(){renderReport();let w=window.open("","_blank");if(!w)return alert("اسمح بفتح النوافذ المنبثقة للطباعة");w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير دفترتي</title><style>body{font-family:Arial;padding:24px} .entry{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:10px}small{display:block;color:#555}</style><h2>تقرير دفترتي</h2>'+reportOutput.innerHTML+'</html>');w.document.close();w.print();}
+function saveCar(){db.carReminder=carReminder.value;save();alert("تم حفظ الإعداد")}
+function backup(){let b=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="daftarti-backup.json";a.click();URL.revokeObjectURL(u)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.funds||!Array.isArray(x.funds)||!x.debts||!Array.isArray(x.debts))throw 0;db=x;save();alert("تمت الاستعادة")}catch(_){alert("ملف النسخة غير صالح")}};r.readAsText(f)}
+function clearAll(){if(confirm("هل أنت متأكد من مسح كل بيانات دفترتي من هذا الجهاز؟")){db={funds:[],debts:[],transactions:[],carReminder:"yes"};save()}}
+function render(){let b=document.getElementById("balances");b.innerHTML=C.map(c=>`<div class="card"><small>النقدية · ${c[1]}</small><div class="amount">${fmt(balance("cash",c[0]))}</div><small>الشيكات الصادرة</small><div class="amount">${fmt(balance("check",c[0]))}</div></div>`).join("");
+document.getElementById("funds").innerHTML=C.map(c=>`<div class="card"><small>${c[1]}</small><div>النقدية: <b>${fmt(balance("cash",c[0]))}</b></div><div>الشيكات: <b>${fmt(balance("check",c[0]))}</b></div></div>`).join("");
+paymentDebtor.innerHTML=db.debts.map(d=>`<option value="${d.id}">${d.name} — متبقي ${fmt(d.original-d.paid)} ${currencyName(d.currency)}</option>`).join("")||'<option value="">لا توجد ذمم</option>';
+document.getElementById("debtList").innerHTML=db.debts.map(d=>`<div class="entry"><div><strong>${esc(d.name)}</strong><small>أصل الذمة: ${fmt(d.original)} · مدفوع: ${fmt(d.paid)} · ${currencyName(d.currency)}</small><br><small>الدفعات: ${d.payments.map(p=>fmt(p.amount)+" ("+p.date+" · "+(p.method==="check"?"شيك":"نقداً")+")").join("، ")||"لا توجد دفعات"}</small><div class="actions"><button class="edit" onclick="editDebt(${d.id})">✏️ تعديل الذمة</button><button class="danger" onclick="deleteDebt(${d.id})">🗑 حذف الذمة</button></div></div><b>${fmt(d.original-d.paid)}</b></div>`).join("")||'<div class="empty">لا توجد ذمم مسجلة بعد</div>';
+document.getElementById("ledgerList").innerHTML=db.funds.slice().reverse().map(x=>`<div class="entry"><div><strong>${esc(x.note)}</strong><small>${x.date} · ${currencyName(x.currency)} · ${x.type==="cash"?"نقدية":"شيكات"} · ${x.kind==="debt_payment"?"دفعة ذمة":x.kind==="income"?"دخل":x.kind==="expense"?"مصروف":"رصيد/تسوية"} · ${fmt(x.amount)}</small><div class="actions"><button class="edit" onclick="editFund(${x.id})">✏️ تعديل العملية</button><button class="danger" onclick="deleteFund(${x.id})">🗑 حذف العملية</button></div></div></div>`).join("")||'<div class="empty">لا توجد عمليات مسجلة</div>';
+let checks=db.funds.filter(x=>x.type==="check"&&x.amount<0&&x.due);document.getElementById("checkList").innerHTML=checks.map(x=>`<div class="entry"><div><strong>${esc(x.note)}</strong><small>${fmt(-x.amount)} ${currencyName(x.currency)} · الاستحقاق ${x.due}</small></div><span class="pill">${days(x.due)<=5&&days(x.due)>=0?"اقترب الاستحقاق":"مسجل"}</span></div>`).join("")||'<div class="empty">لا توجد شيكات مسجلة</div>';
+let all=db.funds.slice().reverse().slice(0,8);document.getElementById("recent").innerHTML=all.map(x=>`<div class="entry"><div><strong>${esc(x.note)}</strong><small>${x.date} · ${x.type==="cash"?"نقدية":"شيكات"} · ${currencyName(x.currency)}</small></div><b>${x.amount>0?"+":""}${fmt(x.amount)}</b></div>`).join("")||'<div class="empty">لا توجد عمليات بعد</div>';
+carReminder.value=db.carReminder||"yes";
+let alerts=[];checks.forEach(x=>{let d=days(x.due);if(d>=0&&d<=5)alerts.push(`تذكير: شيك "${esc(x.note)}" يستحق خلال ${d} يوم.`)});if(db.carReminder!=="no"){let now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),15);if(now.getDate()>15)next=new Date(now.getFullYear(),now.getMonth()+1,15);let delta=Math.ceil((next-now)/86400000);if(delta<=2&&delta>=0)alerts.push(`تذكير: موعد قسط السيارة يوم 15، بعد ${delta} يوم.`)}document.getElementById("alerts").innerHTML=alerts.map(x=>`<div class="warn">${x}</div>`).join("");
+}
+function days(s){return Math.ceil((new Date(s+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+document.querySelectorAll(".tabs button").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab))});
+setup();reportFrom.value=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);reportTo.value=today();render();
+</script></body></html>
